@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Test vocacional (32 preguntas)</title>
+  <style>
+    body{max-width:900px;margin:28px auto;padding:18px;background:#f7f8fb;font-family:sans-serif;line-height:1.5}
+    h1{font-size:1.6rem;margin-bottom:12px}
+    .question{background:white;padding:12px;border-radius:8px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+    .answers{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+    label{flex:1 1 100px;padding:6px;border-radius:6px;border:1px solid #e6e9ef;cursor:pointer;font-size:.95rem}
+    input[type=radio]{margin-right:6px}
+    button{margin-top:14px;padding:10px 14px;border-radius:8px;border:0;cursor:pointer}
+    .btn-primary{background:#2563eb;color:white}
+    .result{background:#fffefc;padding:14px;border-radius:8px;margin-top:12px;border:1px solid #f0e6d6}
+  </style>
+</head>
+<body>
+  <h1>Test vocacional — 32 preguntas</h1>
+  <p>Responde cada afirmación del 1 al 32 eligiendo qué tanto te identifica (1 = poco, 2 = medio, 3 = mucho). Al final verás con cuál especialidad eres más afín:</p>
+  <ul>
+    <li><strong>A:</strong> Salud ocupacional</li>
+    <li><strong>B:</strong> Diseño publicitario</li>
+    <li><strong>C:</strong> Contabilidad</li>
+    <li><strong>D:</strong> Administración logística y distribución</li>
+  </ul>
+
+  <form id="testForm">
+    <!-- Generamos las 32 preguntas -->
+    <div id="questions"></div>
+    <button type="button" class="btn-primary" id="submitBtn">Ver resultado</button>
+    <button type="button" id="resetBtn">Reiniciar</button>
+  </form>
+
+  <div id="result" class="result" style="display:none"></div>
+
+  <script>
+    const specialties = {
+      A: {name: 'Salud ocupacional', desc: 'Prevención de riesgos, bienestar y salud laboral.'},
+      B: {name: 'Diseño publicitario', desc: 'Creatividad, comunicación visual y diseño gráfico.'},
+      C: {name: 'Contabilidad', desc: 'Control financiero, registros contables y auditoría.'},
+      D: {name: 'Administración logística y distribución', desc: 'Planificación, coordinación y optimización de procesos.'}
+    };
+
+    // Distribución de preguntas: 1-8 A, 9-16 B, 17-24 C, 25-32 D
+    const questionsText = [
+      "Me interesa aprender sobre primeros auxilios y atención a emergencias.",
+      "Me fijo en los detalles de mi entorno para prevenir accidentes.",
+      "Cuando un compañero corre riesgo, aviso o busco ayuda.",
+      "Soy responsable en el cumplimiento de normas de seguridad.",
+      "Mantengo la calma en situaciones de emergencia.",
+      "Me interesa la salud y el bienestar de las personas en su trabajo.",
+      "Actúo con disposición cuando alguien necesita ayuda.",
+      "Me interesa colaborar en actividades de seguridad y prevención",
+      "Me gusta dibujar, hacer bocetos o manualidades.",
+      "Disfruto expresar mis ideas a través de imágenes o gráficos.",
+      "Me interesa trabajar con programas digitales de diseño.",
+      "Me considero innovador(a) y con ideas diferentes.",
+      "Disfruto trabajar en proyectos creativos en grupo.",
+      "Acepto críticas constructivas sobre mis diseños.",
+      "Prefiero actividades donde se resalte la estética y la imagen.",
+      "Me motiva desarrollar mi creatividad en proyectos visuales.",
+      "Tengo paciencia para realizar cálculos largos y detallados.",
+      "Me gusta registrar información de manera exacta y ordenada.",
+      "Prefiero trabajos que requieren análisis detallado antes que improvisación.",
+      "Valoro la honestidad en el manejo de dinero y recursos.",
+      "Disfruto resolver problemas financieros o de presupuesto.",
+      "Soy constante y responsable al entregar mis tareas.",
+      "Reviso y corrijo mis cálculos cuando me equivoco.",
+      "Me esfuerzo por alcanzar precisión en mis trabajos.",
+      "Organizo con facilidad materiales o recursos en un espacio.",
+      "Busco soluciones rápidas cuando algo no llega a tiempo.",
+      "Soy ordenado(a) y trabajo bien bajo presión.",
+      "Me interesa aprender sobre transporte, almacenamiento y distribución.",
+      "Soy práctico para resolver problemas de organización.",
+      "Disfruto coordinar tareas en grupo para que se cumplan a tiempo.",
+      "Me motiva planificar y supervisar procesos logísticos.",
+      "Me interesa aprender a manejar recursos como tiempo, materiales o personal."
+    ];
+
+    const container = document.getElementById('questions');
+    questionsText.forEach((txt,i)=>{
+      const qNum = i+1;
+      let spec;
+      if(qNum<=8) spec='A';
+      else if(qNum<=16) spec='B';
+      else if(qNum<=24) spec='C';
+      else spec='D';
+
+      const div = document.createElement('div');
+      div.className='question';
+      div.innerHTML=`<strong>${qNum}. ${txt}</strong><div class="answers">
+        <label><input type="radio" name="q${qNum}" value="0">1</label>
+        <label><input type="radio" name="q${qNum}" value="1">2</label>
+        <label><input type="radio" name="q${qNum}" value="2">3</label>
+      </div>`;
+      div.dataset.specialty=spec;
+      container.appendChild(div);
+    });
+
+    function computeResult(){
+      const counts={A:0,B:0,C:0,D:0};
+      for(let i=1;i<=32;i++){
+        const q=document.querySelector(`[name=q${i}]:checked`);
+        if(!q){return {error:true,message:"Responde todas las preguntas."};}
+        const score=parseInt(q.value);
+        const spec=document.querySelector(`[name=q${i}]`).closest('.question').dataset.specialty;
+        counts[spec]+=score;
+      }
+      const scores=Object.entries(counts).map(([k,v])=>({key:k,value:v})).sort((a,b)=>b.value-a.value);
+      const top=scores[0];
+      const second=scores[1];
+      let message="";
+      if(top.value===second.value){
+        message+=`<h3>Empate entre ${specialties[top.key].name} y ${specialties[second.key].name}</h3>`;
+        message+=`<p>${specialties[top.key].desc}</p><p>${specialties[second.key].desc}</p>`;
+      }else{
+        message+=`<h3>Resultado: ${specialties[top.key].name}</h3><p>${specialties[top.key].desc}</p>`;
+      }
+      message+='<hr><h4>Puntuaciones</h4><ul>';
+      scores.forEach(s=>{message+=`<li>${specialties[s.key].name}: ${s.value} puntos</li>`;});
+      message+='</ul>';
+      return {error:false,html:message};
+    }
+
+    document.getElementById('submitBtn').addEventListener('click',()=>{
+      const r=computeResult();
+      const out=document.getElementById('result');
+      out.style.display='block';
+      out.innerHTML=r.error?`<strong style="color:#b91c1c">${r.message}</strong>`:r.html;
+      out.scrollIntoView({behavior:'smooth'});
+    });
+
+    document.getElementById('resetBtn').addEventListener('click',()=>{
+      document.getElementById('testForm').reset();
+      document.getElementById('result').style.display='none';
+      document.getElementById('result').innerHTML='';
+    });
+  </script>
+</body>
+</html>
